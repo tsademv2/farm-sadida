@@ -201,7 +201,7 @@ const firebaseConfig = {
 /* ▲▲▲ */
 
 const $=id=>document.getElementById(id);
-if(firebaseConfig.apiKey==='AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q'){
+if(firebaseConfig.apiKey==='A_REMPLACER'){
   $('login').disabled=true;$('status').textContent='Configuration Firebase manquante dans index.html.';
 }else{
   const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
