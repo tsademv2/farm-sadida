@@ -18,6 +18,7 @@ main{max-width:760px;margin:auto;padding:24px 16px 60px}
 </head>
 <body>
 <main>
+<svg class="hero" viewBox="0 0 720 90" aria-hidden="true"><path class="v" d="M0 60C90 10 160 90 260 52S430 12 520 52S650 80 720 30"/><path class="t" d="M70 40l-6-12M200 68l4 12M330 30l-6-11M465 35l8-10M590 66l-4 12"/><path class="l" style="fill:var(--leaf)" transform="translate(40 44) rotate(-120) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(120 48) rotate(60) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(165 62) rotate(-60) scale(1.2)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(235 62) rotate(40) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(300 39) rotate(-100) scale(0.9)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(385 27) rotate(70) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(450 31) rotate(-70) scale(1.2)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(550 63) rotate(100) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(625 69) rotate(-50) scale(1)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><path class="l" style="fill:var(--leaf)" transform="translate(690 46) rotate(-150) scale(0.9)" d="M0 0C6 -12 22 -12 30 0C22 12 6 12 0 0Z"/><g transform="translate(100 37)"><circle class="f" cx="0" cy="-7" r="6" transform="rotate(0)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(72)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(144)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(216)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(288)"/><circle class="c" r="4"/></g><g transform="translate(355 27)"><circle class="f" cx="0" cy="-7" r="6" transform="rotate(0)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(72)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(144)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(216)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(288)"/><circle class="c" r="4"/></g><g transform="translate(660 58)"><circle class="f" cx="0" cy="-7" r="6" transform="rotate(0)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(72)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(144)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(216)"/><circle class="f" cx="0" cy="-7" r="6" transform="rotate(288)"/><circle class="c" r="4"/></g></svg>
 <style>
 h1,h2,h3{font-family:Georgia,serif;margin:0;text-wrap:balance}h1{font-size:28px;color:var(--leaf)}h2{font-size:20px}h3{font-size:16px;margin:22px 0 8px}
 p.sub{margin:4px 0 16px;color:var(--mute)}
@@ -40,12 +41,54 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <p class="sub">Dofus Retro : ce que rapporte chaque donjon, en kamas et en kamas par heure.</p>
 <div class="row"><button id="login" class="go" type="button">Se connecter avec Google</button><button id="logout" type="button" hidden>Se déconnecter</button><span id="who" class="sub"></span></div>
 <div id="app" hidden>
-<form id="addD" class="row"><input id="newD" placeholder="Nom du donjon" required maxlength="60" aria-label="Nom du donjon"><button class="go">Ajouter le donjon</button></form>
+<form id="addD" class="row"><input id="newD" placeholder="Nom du donjon" required maxlength="60" aria-label="Nom du donjon"><button class="go" data-i="sprout">Ajouter le donjon</button></form>
 <div id="tabs" class="row tabs"></div>
 <div id="view"></div>
 </div>
 <div id="status"></div>
 </main>
+<style>
+#login::before,button[data-i]::before{content:"";display:inline-block;width:17px;height:17px;margin-right:7px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#login{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 10a5 5 0 1 0-2 4l1 1h3v3h3v3h3v-4l-7-7Z'/%3E%3C/svg%3E")}
+button[data-i="sprout"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21v-9M12 12C12 7 8 5 3 5c0 5 3 7 9 7ZM12 14c0-4 3-7 9-7 0 5-4 7-9 7Z'/%3E%3C/svg%3E")}
+button[data-i="clock"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v6l4 2M12 4a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9 1h6'/%3E%3C/svg%3E")}
+button[data-i="sack"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 3h6l-2 4h-2ZM11 7C6 9 4 13 4 16c0 4 3 5 8 5s8-1 8-5c0-3-2-7-7-9'/%3E%3C/svg%3E")}
+button[data-i="pen"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l4-1L20 7l-3-3L5 16ZM14 7l3 3'/%3E%3C/svg%3E")}
+button[data-i="check"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 6'/%3E%3C/svg%3E")}
+.hero{display:block;width:100%;height:auto;margin:0 0 8px}
+.hero path{fill:none;stroke-linecap:round}.hero .v{stroke:var(--bark);stroke-width:4}.hero .t{stroke:var(--bark);stroke-width:2}
+.hero .l{fill:var(--leaf)}.hero .f{fill:var(--bloom)}.hero .c{fill:var(--card)}
+</style>
+
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* thème Sadida : sous-bois, écorce, ronces et feuilles */
+:root{--bg:#e9efd8;--card:#fdfcf2;--ink:#2a3318;--mute:#66714c;--leaf:#4b7d1f;--bark:#8b5529;--line:#cbd5a8;--glow:#cfe58f;--bloom:#b4436c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10170b;--card:#1b2412;--ink:#eaf0d8;--mute:#a3ae85;--leaf:#a5d65a;--bark:#e0ac6c;--line:#3a4a26;--glow:#2c4217;--bloom:#e884a8}}
+body{font-family:Nunito,system-ui,sans-serif;background:radial-gradient(circle at 12% 0,var(--glow),transparent 42%),radial-gradient(circle at 95% 30%,var(--glow),transparent 35%),var(--bg);min-height:100vh}
+h1,h2,h3{font-family:'Grenze Gotisch',Georgia,serif;letter-spacing:.02em}
+h1{font-size:44px;line-height:1.05;color:var(--leaf)}h2{font-size:28px;color:var(--bark)}h3{font-size:22px;color:var(--leaf)}
+h1::before,h1::after,h3::before{content:"";display:inline-block;width:.45em;height:.45em;background:var(--leaf);border-radius:0 80% 0 80%;margin-right:10px}
+h1::after{margin:0 0 0 10px;transform:scaleX(-1);background:var(--bark)}
+section{border:2px solid var(--bark);border-radius:22px 8px;box-shadow:0 10px 28px #1a250a26,inset 0 0 0 4px var(--card),inset 0 0 0 5px var(--line);padding:22px}
+.tile{border-radius:14px 4px;border-left:4px solid var(--leaf)}
+input,button{height:40px;border-radius:12px 4px;vertical-align:middle}
+input{background:var(--bg)}input:focus{border-color:var(--leaf)}
+button:hover:not(:disabled){border-color:var(--leaf)}button:disabled{opacity:.5;cursor:default}
+button.go{background:linear-gradient(var(--leaf),color-mix(in srgb,var(--leaf) 75%,#000));border:1px solid var(--bark)}
+button.x{color:var(--mute);min-width:36px}button.x:hover{color:var(--bloom)}
+.tabs button[aria-pressed="true"]{background:var(--glow)}
+th{text-transform:uppercase;letter-spacing:.06em;color:var(--bark);border-bottom:2px solid var(--line);padding-left:6px}
+td{vertical-align:middle}td:last-child{text-align:right;white-space:nowrap;width:1%}
+td:last-child button+button{margin-left:6px}
+#ed{width:auto;text-align:left;white-space:normal;background:color-mix(in srgb,var(--glow) 45%,transparent);border:1px dashed var(--leaf);border-radius:14px;padding:12px}
+#ed td{border-bottom:0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.fld input{width:140px;color:var(--ink);font-size:15px}
+.bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:12px}.bar .go{margin-left:auto}
+#ed>.fld{margin-top:12px}
+#login,#logout{margin-bottom:12px}
+</style>
+
 <script>
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -118,17 +161,18 @@ function editor(id){
     field(r.prix||'','Prix unitaire de la session','p',v=>r.prix=num(v),{inputMode:'numeric',placeholder:'0'},changed),
     el('td',{className:'n',id:'e'+r.id,textContent:k(num(r.prix)*num(r.qte))}),
     el('td',null,twoStep('✕',()=>{s.res=s.res.filter(x=>x!==r);s.total=(s.base||0)+total(s);save('sessions',id,0);render()}))));
-  const add=el('button',{type:'button',textContent:'+ Ressource dans cette session'});
+  const add=el('button',{type:'button',textContent:'Ressource dans cette session'});add.dataset.i='sprout';
   add.onclick=()=>{s.res.push({id:uid(),nom:'',prix:0,qte:0});save('sessions',id,0);render();const i=$('ed').querySelectorAll('td.name input');i[i.length-1].focus()};
   const done=el('button',{type:'button',className:'go',textContent:'Terminé'});
-  done.onclick=()=>{edit=null;render()};
+  done.dataset.i='check';done.onclick=()=>{edit=null;render()};
   const time=field(s.min,'Durée de la session en minutes',null,v=>s.min=num(v),{inputMode:'decimal',size:6},changed);
-  const base=s.base?el('label',{className:'row'},'Montant déjà enregistré, sans détail (k)',
+  const base=s.base?el('label',{className:'fld'},'Montant déjà enregistré, sans détail (k)',
     field(s.base,'Montant sans détail',null,v=>s.base=num(v),{inputMode:'numeric',size:10},changed)):'';
-  return el('tr',null,el('td',{colSpan:5,id:'ed'},
-    el('div',{className:'scroll'},el('table',null,...rows)),
+  const titles=el('tr',null,...['Ressource','Qté','Prix unitaire','Total',''].map((t,n)=>el('th',{textContent:t,className:n===3?'n':''})));
+  return el('tr',{className:'edrow'},el('td',{colSpan:5,id:'ed'},
+    el('div',{className:'scroll'},el('table',null,titles,...rows)),
     base,
-    el('div',{className:'row'},add,el('label',{className:'row'},'Durée (min)',time),done)));
+    el('div',{className:'bar'},el('label',{className:'fld'},'Durée (min)',time),add,done)));
 }
 
 function render(){
@@ -144,13 +188,13 @@ function render(){
     field(r.prix||'','Prix unitaire en kamas','p',v=>r.prix=num(v),{inputMode:'numeric',placeholder:'0'}),
     el('td',{className:'n',id:'t'+r.id}),
     el('td',null,twoStep('✕',()=>{d.res=d.res.filter(x=>x!==r);save('donjons',cur);render()}))));
-  const add=el('button',{type:'button',textContent:'+ Ressource'});
+  const add=el('button',{type:'button',textContent:'Ressource'});add.dataset.i='sprout';
   add.onclick=()=>{d.res.push({id:uid(),nom:'',prix:0,qte:0});save('donjons',cur);render();const i=$('view').querySelectorAll('td.name input');i[i.length-1].focus()};
   const chrono=el('button',{type:'button',textContent:d.start?'Arrêter le chrono':'Lancer le chrono'});
-  chrono.onclick=()=>{if(d.start){d.duree=Math.round(minutes(d)*10)/10;d.start=null}else d.start=Date.now();save('donjons',cur,0);render()};
+  chrono.dataset.i='clock';chrono.onclick=()=>{if(d.start){d.duree=Math.round(minutes(d)*10)/10;d.start=null}else d.start=Date.now();save('donjons',cur,0);render()};
   const time=field(d.start?Math.round(minutes(d)*10)/10:(d.duree||''),'Temps passé en minutes',null,v=>{d.duree=num(v);if(d.start)d.start=Date.now()},{id:'duree',inputMode:'decimal',placeholder:'0',size:6});
   const keep=el('button',{type:'button',className:'go',textContent:'Enregistrer la session'});
-  keep.onclick=()=>{
+  keep.dataset.i='sack';keep.onclick=()=>{
     const m=minutes(d),t=total(d);
     if(!m||!t){status('Il faut un temps passé et au moins une ressource avec quantité et prix.');return}
     const id=uid();S[id]={donjon:cur,date:Date.now(),min:Math.round(m*10)/10,total:t,res:d.res.map(r=>({...r}))};
@@ -159,7 +203,7 @@ function render(){
   };
   const hist=sessionsOf(cur).flatMap(([id,s])=>{
     const mod=el('button',{type:'button',textContent:edit===id?'Fermer':'Modifier'});
-    mod.onclick=()=>{edit=edit===id?null:id;render()};
+    mod.dataset.i='pen';mod.onclick=()=>{edit=edit===id?null:id;render()};
     const row=el('tr',null,
       el('td',{textContent:new Date(s.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
       el('td',{className:'n',id:'hd'+id,textContent:dur(s.min)}),el('td',{className:'n',id:'ht'+id,textContent:k(s.total)}),
