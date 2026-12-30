@@ -40,11 +40,6 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <p class="sub">Dofus Retro : ce que rapporte chaque donjon, en kamas et en kamas par heure.</p>
 <div class="row"><button id="login" class="go" type="button">Se connecter avec Google</button><button id="logout" type="button" hidden>Se déconnecter</button><span id="who" class="sub"></span></div>
 <div id="app" hidden>
-<div class="tiles">
-<div class="tile"><span>Moyenne globale par heure</span><b id="gRate">—</b><small id="gRateN"></small></div>
-<div class="tile"><span>Total enregistré</span><b id="gTot">0 k</b></div>
-<div class="tile"><span>Temps enregistré</span><b id="gTime">0 min</b></div>
-</div>
 <form id="addD" class="row"><input id="newD" placeholder="Nom du donjon" required maxlength="60" aria-label="Nom du donjon"><button class="go">Ajouter le donjon</button></form>
 <div id="tabs" class="row tabs"></div>
 <div id="view"></div>
@@ -88,17 +83,11 @@ function rate(id,t,m){
   $(id).textContent=m?(m<60?'≈ ':'')+k(t/m*60):'—';
   $(id+'N').textContent=!m?'':m<60?'Projection sur '+dur(m)+' de farm seulement':'Calculé sur '+dur(m)+' de farm';
 }
-function totals(){
-  const all=Object.values(S),t=all.reduce((a,s)=>a+s.total,0),m=all.reduce((a,s)=>a+s.min,0);
-  rate('gRate',t,m);$('gTot').textContent=k(t);$('gTime').textContent=dur(m);
-}
 function live(){
   const d=D[cur];if(!d||!$('vTot'))return;
   const t=total(d),m=minutes(d);
   d.res.forEach(r=>{const c=$('t'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
   $('vTot').textContent=k(t);rate('vRate',t,m);
-  const ss=sessionsOf(cur),st=ss.reduce((a,[,s])=>a+s.total,0),sm=ss.reduce((a,[,s])=>a+s.min,0);
-  rate('vAvg',st,sm);
   if(d.start&&document.activeElement!==$('duree'))$('duree').value=Math.round(m*10)/10;
 }
 function twoStep(label,action){
@@ -113,7 +102,7 @@ function field(value,label,cls,oninput,extra){
 function tile(label,id){return el('div',{className:'tile'},el('span',{textContent:label}),el('b',{id}),el('small',{id:id+'N'}))}
 
 function render(){
-  stale=false;totals();
+  stale=false;
   const ids=Object.keys(D).sort((a,b)=>D[a].nom.localeCompare(D[b].nom));
   if(!D[cur])cur=ids[0]||null;
   $('tabs').replaceChildren(...ids.map(id=>{const b=el('button',{type:'button',textContent:D[id].nom,ariaPressed:String(id===cur)});b.onclick=()=>{cur=id;render()};return b}));
@@ -147,7 +136,7 @@ function render(){
   $('view').replaceChildren(el('section',null,
     el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep('Supprimer ce donjon',()=>{
       sessionsOf(cur).forEach(([id])=>{delete S[id];save('sessions',id,0)});const id=cur;delete D[id];save('donjons',id,0);cur=null;render()})),
-    el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate'),tile('Moyenne du donjon, par heure','vAvg')),
+    el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
     el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
     el('p',null,add),
     el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,chrono,keep),
@@ -162,7 +151,7 @@ $('addD').onsubmit=e=>{
 };
 setInterval(()=>{if(D[cur]&&D[cur].start)live()},1000);
 /* ne pas reconstruire un champ en cours de saisie */
-function remote(){totals();if($('view').contains(document.activeElement)){stale=true;live()}else render()}
+function remote(){if($('view').contains(document.activeElement)){stale=true;live()}else render()}
 $('view').addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!$('view').contains(document.activeElement))render()},200));
 
 render();
