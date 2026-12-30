@@ -38,6 +38,8 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 </style>
 <h1>Carnet de farm Sadida</h1>
 <p class="sub">Dofus Retro : ce que rapporte chaque donjon, en kamas et en kamas par heure.</p>
+<div class="row"><button id="login" class="go" type="button">Se connecter avec Google</button><button id="logout" type="button" hidden>Se déconnecter</button><span id="who" class="sub"></span></div>
+<div id="app" hidden>
 <div class="tiles">
 <div class="tile"><span>Moyenne globale par heure</span><b id="gRate">—</b><small id="gRateN"></small></div>
 <div class="tile"><span>Total enregistré</span><b id="gTot">0 k</b></div>
@@ -46,7 +48,8 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <form id="addD" class="row"><input id="newD" placeholder="Nom du donjon" required maxlength="60" aria-label="Nom du donjon"><button class="go">Ajouter le donjon</button></form>
 <div id="tabs" class="row tabs"></div>
 <div id="view"></div>
-<div id="status">Chargement…</div>
+</div>
+<div id="status"></div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -163,17 +166,12 @@ function remote(){totals();if($('view').contains(document.activeElement)){stale=
 $('view').addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!$('view').contains(document.activeElement))render()},200));
 
 render();
-(async()=>{
-  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
-  if(!db){
-    try{const s=JSON.parse(localStorage.getItem('farm'));if(s){D=s.D||{};S=s.S||{}}}catch(e){}
-    ready=true;status('Données enregistrées dans ce navigateur seulement.');render();return;
-  }
+window.demarrer=base=>{
+  db=base;
   const got={};
-  const slow=setTimeout(()=>status('Le chargement est long. Recharge la page si rien n’apparaît.'),10000);
   const watch=(col,store)=>db.collection(col).onSnapshot(snap=>{
-    if(!got[col]&&!snap.docs.length&&snap.metadata&&snap.metadata.fromCache)return;
-    const next={};snap.docs.forEach(x=>next[x.id]=JSON.parse(JSON.stringify(x.data())));
+    if(!got[col]&&!snap.docs.length&&snap.metadata.fromCache)return;
+    const next={};snap.docs.forEach(x=>next[x.id]=x.data());
     /* les modifications pas encore envoyées l’emportent */
     Object.keys({...timers,...busy}).forEach(key=>{const[c,id]=key.split('/');if(c===col&&(timers[key]||busy[key])){if(store()[id])next[id]=store()[id];else delete next[id]}});
     /* on met à jour les objets existants : les champs affichés y restent liés */
@@ -182,11 +180,43 @@ render();
       if(a.res&&b.res)b.res=b.res.map(r=>{const o=a.res.find(x=>x.id===r.id);return o?Object.assign(o,r):r});
       next[id]=Object.assign(a,b)});
     col==='donjons'?D=next:S=next;got[col]=true;
-    if(got.donjons&&got.sessions){clearTimeout(slow);if(!ready)status('');ready=true}
+    if(got.donjons&&got.sessions){if(!ready)status('');ready=true}
     remote();
   },()=>status('Impossible de lire tes données. Recharge la page.'));
   watch('donjons',()=>D);watch('sessions',()=>S);
-})();
+};
+</script>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
+import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+
+/* ▼▼▼ COLLE ICI LA CONFIGURATION DE TON PROJET FIREBASE ▼▼▼ */
+const firebaseConfig = {
+  apiKey: "AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q",
+  authDomain: "farmsadi.firebaseapp.com",
+  projectId: "farmsadi",
+  appId: "1:678022968544:web:a71ee5151bfd697bf8cc85"
+};
+/* ▲▲▲ */
+
+const $=id=>document.getElementById(id);
+if(firebaseConfig.apiKey==='AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q'){
+  $('login').disabled=true;$('status').textContent='Configuration Firebase manquante dans index.html.';
+}else{
+  const app=initializeApp(firebaseConfig),auth=getAuth(app),fs=getFirestore(app);
+  $('login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>$('status').textContent='Connexion impossible : '+e.code);
+  $('logout').onclick=()=>signOut(auth).then(()=>location.reload());
+  onAuthStateChanged(auth,user=>{
+    if(!user)return;
+    $('login').hidden=true;$('logout').hidden=false;$('app').hidden=false;$('who').textContent=user.email;
+    const root='users/'+user.uid+'/';
+    window.demarrer({
+      doc:p=>({set:d=>setDoc(doc(fs,root+p),d),delete:()=>deleteDoc(doc(fs,root+p))}),
+      collection:c=>({onSnapshot:(ok,ko)=>onSnapshot(collection(fs,root+c),{includeMetadataChanges:true},ok,ko)})
+    });
+  });
+}
 </script>
 </body>
 </html>
