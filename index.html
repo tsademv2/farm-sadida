@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnet de farm Sadida</title>
+<meta name="claude:search" content="Suivi de farm pour Dofus Retro : donjons, ressources droppées, prix unitaires, temps passé et moyenne de kamas par heure. Calculateur de rentabilité aux couleurs d'un carnet de forêt.">
+<style>
+:root{--bg:#eef0e4;--card:#fbfcf6;--ink:#23301d;--mute:#64705a;--leaf:#4f7a28;--bark:#8a5a2b;--line:#d5dac6;color-scheme:light}
+/* une colonne : bilan global, liste des donjons, fiche du donjon choisi */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a11;--card:#1d2518;--ink:#e6ecd9;--mute:#9aa68c;--leaf:#9ccc5c;--bark:#d6a46b;--line:#34402b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141a11;--card:#1d2518;--ink:#e6ecd9;--mute:#9aa68c;--leaf:#9ccc5c;--bark:#d6a46b;--line:#34402b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:auto;padding:24px 16px 60px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+h1,h2,h3{font-family:Georgia,serif;margin:0;text-wrap:balance}h1{font-size:28px;color:var(--leaf)}h2{font-size:20px}h3{font-size:16px;margin:22px 0 8px}
+p.sub{margin:4px 0 16px;color:var(--mute)}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:7px 10px}
+button{cursor:pointer}button.go{background:var(--leaf);border-color:var(--leaf);color:var(--card);font-weight:600}
+button.x{border:0;background:none;color:var(--mute)}
+:focus-visible{outline:2px solid var(--bark);outline-offset:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tile small{display:block;color:var(--mute);font-size:12px}.tile span{display:block;color:var(--mute);font-size:13px}.tile b{font-size:21px;color:var(--bark)}
+.tabs{margin:18px 0 12px}.tabs button[aria-pressed="true"]{border-color:var(--leaf);box-shadow:inset 0 -3px 0 var(--leaf);font-weight:600}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mute);text-align:left;font-weight:600}th,td{padding:4px 3px;border-bottom:1px solid var(--line)}
+td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80px}td.p{width:110px}td.name input{min-width:120px}
+#status{font-size:13px;color:var(--mute);min-height:20px;margin-top:10px}
+</style>
+<h1>Carnet de farm Sadida</h1>
+<p class="sub">Dofus Retro : ce que rapporte chaque donjon, en kamas et en kamas par heure.</p>
+<div class="tiles">
+<div class="tile"><span>Moyenne globale par heure</span><b id="gRate">—</b><small id="gRateN"></small></div>
+<div class="tile"><span>Total enregistré</span><b id="gTot">0 k</b></div>
+<div class="tile"><span>Temps enregistré</span><b id="gTime">0 min</b></div>
+</div>
+<form id="addD" class="row"><input id="newD" placeholder="Nom du donjon" required maxlength="60" aria-label="Nom du donjon"><button class="go">Ajouter le donjon</button></form>
+<div id="tabs" class="row tabs"></div>
+<div id="view"></div>
+<div id="status">Chargement…</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>Math.max(0,parseFloat(String(v).replace(/\s/g,'').replace(',','.'))||0);
+const k=n=>Math.round(n).toLocaleString('fr-FR')+' k';
+const dur=m=>m>=60?Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0'):Math.round(m)+' min';
+let D={},S={},cur=null,db=null,ready=false,stale=false;
+const timers={},busy={};
+
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids);return e}
+function status(t){$('status').textContent=t}
+function local(){try{localStorage.setItem('farm',JSON.stringify({D,S}))}catch(e){status('Impossible d’enregistrer sur ce navigateur.')}}
+
+/* un seul envoi à la fois par document */
+function save(col,id,wait=500){
+  if(!db){local();return}
+  const key=col+'/'+id;clearTimeout(timers[key]);
+  timers[key]=setTimeout(async()=>{
+    delete timers[key];
+    if(busy[key]){save(col,id,200);return}
+    busy[key]=true;
+    const data=(col==='donjons'?D:S)[id];
+    try{data?await db.doc(key).set(data):await db.doc(key).delete();status('Enregistré.')}
+    catch(e){status('Échec de l’enregistrement. Modifie un champ pour réessayer.')}
+    busy[key]=false;
+  },wait);
+}
+
+const minutes=d=>num(d.duree)+(d.start?(Date.now()-d.start)/60000:0);
+const total=d=>d.res.reduce((s,r)=>s+num(r.prix)*num(r.qte),0);
+const sessionsOf=id=>Object.entries(S).filter(([,s])=>s.donjon===id).sort((a,b)=>b[1].date-a[1].date);
+
+/* sous une heure, le taux horaire est une projection : on le dit */
+function rate(id,t,m){
+  $(id).textContent=m?(m<60?'≈ ':'')+k(t/m*60):'—';
+  $(id+'N').textContent=!m?'':m<60?'Projection sur '+dur(m)+' de farm seulement':'Calculé sur '+dur(m)+' de farm';
+}
+function totals(){
+  const all=Object.values(S),t=all.reduce((a,s)=>a+s.total,0),m=all.reduce((a,s)=>a+s.min,0);
+  rate('gRate',t,m);$('gTot').textContent=k(t);$('gTime').textContent=dur(m);
+}
+function live(){
+  const d=D[cur];if(!d||!$('vTot'))return;
+  const t=total(d),m=minutes(d);
+  d.res.forEach(r=>{const c=$('t'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
+  $('vTot').textContent=k(t);rate('vRate',t,m);
+  const ss=sessionsOf(cur),st=ss.reduce((a,[,s])=>a+s.total,0),sm=ss.reduce((a,[,s])=>a+s.min,0);
+  rate('vAvg',st,sm);
+  if(d.start&&document.activeElement!==$('duree'))$('duree').value=Math.round(m*10)/10;
+}
+function twoStep(label,action){
+  const b=el('button',{type:'button',className:'x',textContent:label});
+  b.onclick=()=>{if(b.dataset.ok)action();else{b.dataset.ok=1;b.textContent='Confirmer ?';setTimeout(()=>{delete b.dataset.ok;b.textContent=label},3000)}};
+  return b;
+}
+function field(value,label,cls,oninput,extra){
+  const i=el('input',{value,ariaLabel:label,...extra});i.oninput=()=>{oninput(i.value);live();save('donjons',cur)};
+  return cls?el('td',{className:cls},i):i;
+}
+function tile(label,id){return el('div',{className:'tile'},el('span',{textContent:label}),el('b',{id}),el('small',{id:id+'N'}))}
+
+function render(){
+  stale=false;totals();
+  const ids=Object.keys(D).sort((a,b)=>D[a].nom.localeCompare(D[b].nom));
+  if(!D[cur])cur=ids[0]||null;
+  $('tabs').replaceChildren(...ids.map(id=>{const b=el('button',{type:'button',textContent:D[id].nom,ariaPressed:String(id===cur)});b.onclick=()=>{cur=id;render()};return b}));
+  const d=D[cur];
+  if(!d){$('view').replaceChildren(el('section',{textContent:ready?'Ajoute ton premier donjon ci-dessus, puis les ressources qu’il drop.':'Chargement de tes donjons…'}));return}
+  const rows=d.res.map(r=>el('tr',null,
+    field(r.nom,'Ressource','name',v=>r.nom=v,{placeholder:'Nom de la ressource'}),
+    field(r.qte||'','Quantité','q',v=>r.qte=num(v),{inputMode:'numeric',placeholder:'0'}),
+    field(r.prix||'','Prix unitaire en kamas','p',v=>r.prix=num(v),{inputMode:'numeric',placeholder:'0'}),
+    el('td',{className:'n',id:'t'+r.id}),
+    el('td',null,twoStep('✕',()=>{d.res=d.res.filter(x=>x!==r);save('donjons',cur);render()}))));
+  const add=el('button',{type:'button',textContent:'+ Ressource'});
+  add.onclick=()=>{d.res.push({id:uid(),nom:'',prix:0,qte:0});save('donjons',cur);render();const i=$('view').querySelectorAll('td.name input');i[i.length-1].focus()};
+  const chrono=el('button',{type:'button',textContent:d.start?'Arrêter le chrono':'Lancer le chrono'});
+  chrono.onclick=()=>{if(d.start){d.duree=Math.round(minutes(d)*10)/10;d.start=null}else d.start=Date.now();save('donjons',cur,0);render()};
+  const time=field(d.start?Math.round(minutes(d)*10)/10:(d.duree||''),'Temps passé en minutes',null,v=>{d.duree=num(v);if(d.start)d.start=Date.now()},{id:'duree',inputMode:'decimal',placeholder:'0',size:6});
+  const keep=el('button',{type:'button',className:'go',textContent:'Enregistrer la session'});
+  keep.onclick=()=>{
+    const m=minutes(d),t=total(d);
+    if(!m||!t){status('Il faut un temps passé et au moins une ressource avec quantité et prix.');return}
+    const id=uid();S[id]={donjon:cur,date:Date.now(),min:Math.round(m*10)/10,total:t};
+    d.res.forEach(r=>r.qte=0);d.duree=0;d.start=null;
+    save('sessions',id,0);save('donjons',cur,0);render();
+  };
+  const hist=sessionsOf(cur).map(([id,s])=>el('tr',null,
+    el('td',{textContent:new Date(s.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
+    el('td',{className:'n',textContent:dur(s.min)}),el('td',{className:'n',textContent:k(s.total)}),
+    el('td',{className:'n',textContent:(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h'}),
+    el('td',null,twoStep('✕',()=>{delete S[id];save('sessions',id,0);render()}))));
+  const head=(...t)=>el('tr',null,...t.map(([x,c])=>el('th',{textContent:x,className:c||''})));
+  $('view').replaceChildren(el('section',null,
+    el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep('Supprimer ce donjon',()=>{
+      sessionsOf(cur).forEach(([id])=>{delete S[id];save('sessions',id,0)});const id=cur;delete D[id];save('donjons',id,0);cur=null;render()})),
+    el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate'),tile('Moyenne du donjon, par heure','vAvg')),
+    el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
+    el('p',null,add),
+    el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,chrono,keep),
+    el('h3',{textContent:'Sessions enregistrées'}),
+    hist.length?el('div',{className:'scroll'},el('table',null,head(['Date'],['Durée','n'],['Total','n'],['Kamas/h','n'],['']),...hist)):el('p',{className:'sub',textContent:'Aucune session pour ce donjon.'})));
+  live();
+}
+
+$('addD').onsubmit=e=>{
+  e.preventDefault();const nom=$('newD').value.trim();if(!nom||!ready)return;
+  cur=uid();D[cur]={nom,res:[{id:uid(),nom:'',prix:0,qte:0}],duree:0,start:null};$('newD').value='';save('donjons',cur,0);render();
+};
+setInterval(()=>{if(D[cur]&&D[cur].start)live()},1000);
+/* ne pas reconstruire un champ en cours de saisie */
+function remote(){totals();if($('view').contains(document.activeElement)){stale=true;live()}else render()}
+$('view').addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!$('view').contains(document.activeElement))render()},200));
+
+render();
+(async()=>{
+  try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+  if(!db){
+    try{const s=JSON.parse(localStorage.getItem('farm'));if(s){D=s.D||{};S=s.S||{}}}catch(e){}
+    ready=true;status('Données enregistrées dans ce navigateur seulement.');render();return;
+  }
+  const got={};
+  const slow=setTimeout(()=>status('Le chargement est long. Recharge la page si rien n’apparaît.'),10000);
+  const watch=(col,store)=>db.collection(col).onSnapshot(snap=>{
+    if(!got[col]&&!snap.docs.length&&snap.metadata&&snap.metadata.fromCache)return;
+    const next={};snap.docs.forEach(x=>next[x.id]=JSON.parse(JSON.stringify(x.data())));
+    /* les modifications pas encore envoyées l’emportent */
+    Object.keys({...timers,...busy}).forEach(key=>{const[c,id]=key.split('/');if(c===col&&(timers[key]||busy[key])){if(store()[id])next[id]=store()[id];else delete next[id]}});
+    /* on met à jour les objets existants : les champs affichés y restent liés */
+    const old=store();
+    Object.keys(next).forEach(id=>{const a=old[id],b=next[id];if(!a||a===b)return;
+      if(a.res&&b.res)b.res=b.res.map(r=>{const o=a.res.find(x=>x.id===r.id);return o?Object.assign(o,r):r});
+      next[id]=Object.assign(a,b)});
+    col==='donjons'?D=next:S=next;got[col]=true;
+    if(got.donjons&&got.sessions){clearTimeout(slow);if(!ready)status('');ready=true}
+    remote();
+  },()=>status('Impossible de lire tes données. Recharge la page.'));
+  watch('donjons',()=>D);watch('sessions',()=>S);
+})();
+</script>
+</body>
+</html>
