@@ -52,7 +52,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const num=v=>Math.max(0,parseFloat(String(v).replace(/\s/g,'').replace(',','.'))||0);
 const k=n=>Math.round(n).toLocaleString('fr-FR')+' k';
 const dur=m=>m>=60?Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0'):Math.round(m)+' min';
-let D={},S={},cur=null,db=null,ready=false,stale=false;
+let D={},S={},cur=null,edit=null,db=null,ready=false,stale=false;
 const timers={},busy={};
 
 function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids);return e}
@@ -95,11 +95,41 @@ function twoStep(label,action){
   b.onclick=()=>{if(b.dataset.ok)action();else{b.dataset.ok=1;b.textContent='Confirmer ?';setTimeout(()=>{delete b.dataset.ok;b.textContent=label},3000)}};
   return b;
 }
-function field(value,label,cls,oninput,extra){
-  const i=el('input',{value,ariaLabel:label,...extra});i.oninput=()=>{oninput(i.value);live();save('donjons',cur)};
+function field(value,label,cls,oninput,extra,after){
+  const i=el('input',{value,ariaLabel:label,...extra});i.oninput=()=>{oninput(i.value);if(after)after();else{live();save('donjons',cur)}};
   return cls?el('td',{className:cls},i):i;
 }
 function tile(label,id){return el('div',{className:'tile'},el('span',{textContent:label}),el('b',{id}),el('small',{id:id+'N'}))}
+
+function editor(id){
+  const s=S[id];
+  /* session ancienne : seul le total avait été gardé */
+  if(!s.res){s.res=[];s.base=s.total}
+  const changed=()=>{
+    s.total=(s.base||0)+total(s);
+    s.res.forEach(r=>{const c=$('e'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
+    $('hd'+id).textContent=dur(s.min);$('ht'+id).textContent=k(s.total);
+    $('hr'+id).textContent=s.min?(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h':'—';
+    save('sessions',id);
+  };
+  const rows=s.res.map(r=>el('tr',null,
+    field(r.nom,'Ressource de la session','name',v=>r.nom=v,{placeholder:'Nom de la ressource'},changed),
+    field(r.qte||'','Quantité de la session','q',v=>r.qte=num(v),{inputMode:'numeric',placeholder:'0'},changed),
+    field(r.prix||'','Prix unitaire de la session','p',v=>r.prix=num(v),{inputMode:'numeric',placeholder:'0'},changed),
+    el('td',{className:'n',id:'e'+r.id,textContent:k(num(r.prix)*num(r.qte))}),
+    el('td',null,twoStep('✕',()=>{s.res=s.res.filter(x=>x!==r);s.total=(s.base||0)+total(s);save('sessions',id,0);render()}))));
+  const add=el('button',{type:'button',textContent:'+ Ressource dans cette session'});
+  add.onclick=()=>{s.res.push({id:uid(),nom:'',prix:0,qte:0});save('sessions',id,0);render();const i=$('ed').querySelectorAll('td.name input');i[i.length-1].focus()};
+  const done=el('button',{type:'button',className:'go',textContent:'Terminé'});
+  done.onclick=()=>{edit=null;render()};
+  const time=field(s.min,'Durée de la session en minutes',null,v=>s.min=num(v),{inputMode:'decimal',size:6},changed);
+  const base=s.base?el('label',{className:'row'},'Montant déjà enregistré, sans détail (k)',
+    field(s.base,'Montant sans détail',null,v=>s.base=num(v),{inputMode:'numeric',size:10},changed)):'';
+  return el('tr',null,el('td',{colSpan:5,id:'ed'},
+    el('div',{className:'scroll'},el('table',null,...rows)),
+    base,
+    el('div',{className:'row'},add,el('label',{className:'row'},'Durée (min)',time),done)));
+}
 
 function render(){
   stale=false;
@@ -123,15 +153,20 @@ function render(){
   keep.onclick=()=>{
     const m=minutes(d),t=total(d);
     if(!m||!t){status('Il faut un temps passé et au moins une ressource avec quantité et prix.');return}
-    const id=uid();S[id]={donjon:cur,date:Date.now(),min:Math.round(m*10)/10,total:t};
+    const id=uid();S[id]={donjon:cur,date:Date.now(),min:Math.round(m*10)/10,total:t,res:d.res.map(r=>({...r}))};
     d.res.forEach(r=>r.qte=0);d.duree=0;d.start=null;
     save('sessions',id,0);save('donjons',cur,0);render();
   };
-  const hist=sessionsOf(cur).map(([id,s])=>el('tr',null,
-    el('td',{textContent:new Date(s.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
-    el('td',{className:'n',textContent:dur(s.min)}),el('td',{className:'n',textContent:k(s.total)}),
-    el('td',{className:'n',textContent:(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h'}),
-    el('td',null,twoStep('✕',()=>{delete S[id];save('sessions',id,0);render()}))));
+  const hist=sessionsOf(cur).flatMap(([id,s])=>{
+    const mod=el('button',{type:'button',textContent:edit===id?'Fermer':'Modifier'});
+    mod.onclick=()=>{edit=edit===id?null:id;render()};
+    const row=el('tr',null,
+      el('td',{textContent:new Date(s.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
+      el('td',{className:'n',id:'hd'+id,textContent:dur(s.min)}),el('td',{className:'n',id:'ht'+id,textContent:k(s.total)}),
+      el('td',{className:'n',id:'hr'+id,textContent:s.min?(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h':'—'}),
+      el('td',{className:'n'},mod,twoStep('✕',()=>{delete S[id];save('sessions',id,0);render()})));
+    return edit===id?[row,editor(id)]:[row];
+  });
   const head=(...t)=>el('tr',null,...t.map(([x,c])=>el('th',{textContent:x,className:c||''})));
   $('view').replaceChildren(el('section',null,
     el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep('Supprimer ce donjon',()=>{
