@@ -48,6 +48,9 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <div id="status"></div>
 </main>
 <style>
+td.q{width:1%}.step{display:flex;gap:4px}.step input{width:64px;text-align:center}.step button{padding:0 8px;touch-action:manipulation}
+</style>
+<style>
 #login::before,button[data-i]::before{content:"";display:inline-block;width:17px;height:17px;margin-right:7px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
 #login{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 10a5 5 0 1 0-2 4l1 1h3v3h3v3h3v-4l-7-7Z'/%3E%3C/svg%3E")}
 button[data-i="sprout"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21v-9M12 12C12 7 8 5 3 5c0 5 3 7 9 7ZM12 14c0-4 3-7 9-7 0 5-4 7-9 7Z'/%3E%3C/svg%3E")}
@@ -140,7 +143,13 @@ function twoStep(label,action){
 }
 function field(value,label,cls,oninput,extra,after){
   const i=el('input',{value,ariaLabel:label,...extra});i.oninput=()=>{oninput(i.value);if(after)after();else{live();save('donjons',cur)}};
-  return cls?el('td',{className:cls},i):i;
+  if(cls!=='q')return cls?el('td',{className:cls},i):i;
+  const step=(label,n)=>{
+    const b=el('button',{type:'button',textContent:label,ariaLabel:label+' sur la quantité'});
+    b.onclick=()=>{i.value=Math.max(0,num(i.value)+n)||'';i.oninput()};
+    return b;
+  };
+  return el('td',{className:cls},el('div',{className:'step'},step('−10',-10),i,step('+10',10)));
 }
 function tile(label,id){return el('div',{className:'tile'},el('span',{textContent:label}),el('b',{id}),el('small',{id:id+'N'}))}
 
