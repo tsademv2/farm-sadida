@@ -48,6 +48,16 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <div id="status"></div>
 </main>
 <style>
+button[data-i="play"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M7 4l13 8-13 8z'/%3E%3C/svg%3E")}
+button[data-i="pause"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E")}
+.watch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0;padding:12px 16px;border:1px solid var(--line);border-radius:18px 6px}
+.watch output{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--bark)}
+.watch span{font-size:13px;color:var(--mute);margin-right:auto}
+.watch.run{border-color:var(--leaf);background:color-mix(in srgb,var(--glow) 45%,transparent)}
+.watch.pause output{color:var(--mute)}
+#chrono{min-width:140px;height:46px;font-weight:700}
+</style>
+<style>
 td.q{width:1%}.step{display:flex;gap:4px}.step input{width:64px;text-align:center}.step button{padding:0 8px;touch-action:manipulation}
 </style>
 <style>
@@ -134,6 +144,7 @@ function live(){
   const t=total(d),m=minutes(d);
   d.res.forEach(r=>{const c=$('t'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
   $('vTot').textContent=k(t);rate('vRate',t,m);
+  if($('clock'))$('clock').textContent=clock(m);
   if(d.start&&document.activeElement!==$('duree'))$('duree').value=Math.round(m*10)/10;
 }
 function twoStep(label,action){
@@ -184,6 +195,22 @@ function editor(id){
     el('div',{className:'bar'},el('label',{className:'fld'},'Durée (min)',time),add,done)));
 }
 
+const clock=m=>{const t=Math.floor(m*60+.001),z=n=>String(n).padStart(2,'0');return z(Math.floor(t/3600))+':'+z(Math.floor(t/60)%60)+':'+z(t%60)};
+function pause(id){const d=D[id];d.duree=Math.round(minutes(d)*1000)/1000;d.start=null;save('donjons',id,0)}
+function toggle(id){
+  if(D[id].start)pause(id);
+  else{
+    /* un seul chrono tourne à la fois */
+    Object.keys(D).forEach(o=>{if(D[o].start)pause(o)});
+    D[id].start=Date.now();save('donjons',id,0);
+  }
+  render();
+}
+document.addEventListener&&document.addEventListener('keydown',e=>{
+  if(e.code!=='Space'||e.repeat||!D[cur]||$('app')&&$('app').hidden||e.target.closest('input,button,textarea,select,a'))return;
+  e.preventDefault();toggle(cur);
+});
+
 function render(){
   stale=false;
   const ids=Object.keys(D).sort((a,b)=>D[a].nom.localeCompare(D[b].nom));
@@ -199,8 +226,12 @@ function render(){
     el('td',null,twoStep('✕',()=>{d.res=d.res.filter(x=>x!==r);save('donjons',cur);render()}))));
   const add=el('button',{type:'button',textContent:'Ressource'});add.dataset.i='sprout';
   add.onclick=()=>{d.res.push({id:uid(),nom:'',prix:0,qte:0});save('donjons',cur);render();const i=$('view').querySelectorAll('td.name input');i[i.length-1].focus()};
-  const chrono=el('button',{type:'button',textContent:d.start?'Arrêter le chrono':'Lancer le chrono'});
-  chrono.dataset.i='clock';chrono.onclick=()=>{if(d.start){d.duree=Math.round(minutes(d)*10)/10;d.start=null}else d.start=Date.now();save('donjons',cur,0);render()};
+  const state=d.start?'run':num(d.duree)?'pause':'idle';
+  const chrono=el('button',{type:'button',id:'chrono',title:'Raccourci : barre d’espace',textContent:{run:'Pause',pause:'Reprendre',idle:'Démarrer'}[state]});
+  chrono.dataset.i=state==='run'?'pause':'play';chrono.onclick=()=>toggle(cur);
+  const reset=state==='idle'?'':twoStep('Remettre à zéro',()=>{d.duree=0;d.start=null;save('donjons',cur,0);render()});
+  const watch=el('div',{className:'watch '+state},el('output',{id:'clock',textContent:clock(minutes(d))}),
+    el('span',{textContent:{run:'En cours',pause:'En pause',idle:'Prêt'}[state]}),chrono,reset);
   const time=field(d.start?Math.round(minutes(d)*10)/10:(d.duree||''),'Temps passé en minutes',null,v=>{d.duree=num(v);if(d.start)d.start=Date.now()},{id:'duree',inputMode:'decimal',placeholder:'0',size:6});
   const keep=el('button',{type:'button',className:'go',textContent:'Enregistrer la session'});
   keep.dataset.i='sack';keep.onclick=()=>{
@@ -227,7 +258,8 @@ function render(){
     el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
     el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
     el('p',null,add),
-    el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,chrono,keep),
+    watch,
+    el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,keep),
     el('h3',{textContent:'Sessions enregistrées'}),
     hist.length?el('div',{className:'scroll'},el('table',null,head(['Date'],['Durée','n'],['Total','n'],['Kamas/h','n'],['']),...hist)):el('p',{className:'sub',textContent:'Aucune session pour ce donjon.'})));
   live();
@@ -267,6 +299,7 @@ window.demarrer=base=>{
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
+
 
 const firebaseConfig = {
   apiKey: "AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q",
