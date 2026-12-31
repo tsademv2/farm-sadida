@@ -268,14 +268,13 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
-/* ▼▼▼ COLLE ICI LA CONFIGURATION DE TON PROJET FIREBASE ▼▼▼ */
 const firebaseConfig = {
   apiKey: "AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q",
   authDomain: "farmsadi.firebaseapp.com",
   projectId: "farmsadi",
   appId: "1:678022968544:web:a71ee5151bfd697bf8cc85"
 };
-/* ▲▲▲ */
+
 
 const $=id=>document.getElementById(id);
 if(firebaseConfig.apiKey==='A_REMPLACER'){
