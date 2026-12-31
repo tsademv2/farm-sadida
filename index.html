@@ -48,6 +48,10 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <div id="status"></div>
 </main>
 <style>
+td.what{font-size:13px;color:var(--mute);min-width:150px;white-space:normal}.resumed{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;padding:8px 12px;border:1px dashed var(--bloom);border-radius:12px 4px}
+main{max-width:860px}
+</style>
+<style>
 button[data-i="play"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M7 4l13 8-13 8z'/%3E%3C/svg%3E")}
 button[data-i="pause"]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M6 4h4v16H6zM14 4h4v16h-4z'/%3E%3C/svg%3E")}
 .watch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0;padding:12px 16px;border:1px solid var(--line);border-radius:18px 6px}
@@ -141,7 +145,7 @@ function rate(id,t,m){
 }
 function live(){
   const d=D[cur];if(!d||!$('vTot'))return;
-  const t=total(d),m=minutes(d);
+  const t=loot(d),m=minutes(d);
   d.res.forEach(r=>{const c=$('t'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
   $('vTot').textContent=k(t);rate('vRate',t,m);
   if($('clock'))$('clock').textContent=clock(m);
@@ -171,7 +175,7 @@ function editor(id){
   const changed=()=>{
     s.total=(s.base||0)+total(s);
     s.res.forEach(r=>{const c=$('e'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
-    $('hd'+id).textContent=dur(s.min);$('ht'+id).textContent=k(s.total);
+    $('hn'+id).textContent=names(s);$('hd'+id).textContent=dur(s.min);$('ht'+id).textContent=k(s.total);
     $('hr'+id).textContent=s.min?(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h':'—';
     save('sessions',id);
   };
@@ -189,7 +193,7 @@ function editor(id){
   const base=s.base?el('label',{className:'fld'},'Montant déjà enregistré, sans détail (k)',
     field(s.base,'Montant sans détail',null,v=>s.base=num(v),{inputMode:'numeric',size:10},changed)):'';
   const titles=el('tr',null,...['Ressource','Qté','Prix unitaire','Total',''].map((t,n)=>el('th',{textContent:t,className:n===3?'n':''})));
-  return el('tr',{className:'edrow'},el('td',{colSpan:5,id:'ed'},
+  return el('tr',{className:'edrow'},el('td',{colSpan:6,id:'ed'},
     el('div',{className:'scroll'},el('table',null,titles,...rows)),
     base,
     el('div',{className:'bar'},el('label',{className:'fld'},'Durée (min)',time),add,done)));
@@ -211,6 +215,26 @@ document.addEventListener&&document.addEventListener('keydown',e=>{
   e.preventDefault();toggle(cur);
 });
 
+/* récapitulatif : les ressources réellement farmées */
+const names=s=>(s.res||[]).filter(r=>num(r.qte)).map(r=>(r.nom||'Sans nom')+' ×'+num(r.qte)).join(', ')||'Détail non enregistré';
+const copy=list=>list.map(r=>({...r}));
+const loot=d=>(d.reprise?d.reprise.base:0)+total(d);
+/* la saisie en cours est mise de côté le temps de la reprise */
+function resume(id){
+  const d=D[cur],s=S[id];
+  if(d.start)pause(cur);
+  const saved=copy(s.res||[]);
+  d.reprise={id,base:s.res?(s.base||0):s.total,avant:{res:copy(d.res),duree:d.duree||0}};
+  d.res=saved.concat(d.res.filter(r=>!saved.some(x=>x.id===r.id)).map(r=>({...r,qte:0})));
+  d.duree=s.min;d.start=null;edit=null;save('donjons',cur,0);render();
+}
+function leave(d){
+  const {res,duree}=d.reprise.avant;
+  d.res=res.concat(d.res.filter(r=>r.nom&&!res.some(x=>x.id===r.id)).map(r=>({...r,qte:0})));
+  d.duree=duree;d.start=null;d.reprise=null;
+}
+
+const day=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function render(){
   stale=false;
   const ids=Object.keys(D).sort((a,b)=>D[a].nom.localeCompare(D[b].nom));
@@ -235,25 +259,32 @@ function render(){
   const time=field(d.start?Math.round(minutes(d)*10)/10:(d.duree||''),'Temps passé en minutes',null,v=>{d.duree=num(v);if(d.start)d.start=Date.now()},{id:'duree',inputMode:'decimal',placeholder:'0',size:6});
   const keep=el('button',{type:'button',className:'go',textContent:'Enregistrer la session'});
   keep.dataset.i='sack';keep.onclick=()=>{
-    const m=minutes(d),t=total(d);
+    const m=minutes(d),t=loot(d),old=d.reprise&&S[d.reprise.id];
     if(!m||!t){status('Il faut un temps passé et au moins une ressource avec quantité et prix.');return}
-    const id=uid();S[id]={donjon:cur,date:Date.now(),min:Math.round(m*10)/10,total:t,res:d.res.map(r=>({...r}))};
-    d.res.forEach(r=>r.qte=0);d.duree=0;d.start=null;
+    const id=old?d.reprise.id:uid();
+    S[id]={donjon:cur,date:old?old.date:Date.now(),min:Math.round(m*10)/10,total:t,base:old?d.reprise.base:0,res:copy(d.res)};
+    if(d.reprise)leave(d);else{d.res.forEach(r=>r.qte=0);d.duree=0;d.start=null}
     save('sessions',id,0);save('donjons',cur,0);render();
   };
+  if(d.reprise)keep.textContent='Mettre à jour la session';
+  const banner=d.reprise?el('div',{className:'resumed'},
+    el('span',{textContent:'Reprise de la session du '+(S[d.reprise.id]?day(S[d.reprise.id].date):'(supprimée)')}),
+    twoStep('Annuler la reprise',()=>{leave(d);save('donjons',cur,0);render()})):'';
   const hist=sessionsOf(cur).flatMap(([id,s])=>{
     const mod=el('button',{type:'button',textContent:edit===id?'Fermer':'Modifier'});
     mod.dataset.i='pen';mod.onclick=()=>{edit=edit===id?null:id;render()};
+    const again=el('button',{type:'button',textContent:'Reprendre',disabled:!!d.reprise});
+    again.dataset.i='play';again.onclick=()=>resume(id);
     const row=el('tr',null,
-      el('td',{textContent:new Date(s.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
+      el('td',{textContent:day(s.date)}),el('td',{className:'what',id:'hn'+id,textContent:names(s)}),
       el('td',{className:'n',id:'hd'+id,textContent:dur(s.min)}),el('td',{className:'n',id:'ht'+id,textContent:k(s.total)}),
       el('td',{className:'n',id:'hr'+id,textContent:s.min?(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h':'—'}),
-      el('td',{className:'n'},mod,twoStep('✕',()=>{delete S[id];save('sessions',id,0);render()})));
+      el('td',{className:'n'},...(d.reprise&&d.reprise.id===id?[el('em',{textContent:'En reprise'})]:[again,mod,twoStep('✕',()=>{delete S[id];save('sessions',id,0);render()})])));
     return edit===id?[row,editor(id)]:[row];
   });
   const head=(...t)=>el('tr',null,...t.map(([x,c])=>el('th',{textContent:x,className:c||''})));
   $('view').replaceChildren(el('section',null,
-    el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep('Supprimer ce donjon',()=>{
+    banner,el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep('Supprimer ce donjon',()=>{
       sessionsOf(cur).forEach(([id])=>{delete S[id];save('sessions',id,0)});const id=cur;delete D[id];save('donjons',id,0);cur=null;render()})),
     el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
     el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
@@ -261,7 +292,7 @@ function render(){
     watch,
     el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,keep),
     el('h3',{textContent:'Sessions enregistrées'}),
-    hist.length?el('div',{className:'scroll'},el('table',null,head(['Date'],['Durée','n'],['Total','n'],['Kamas/h','n'],['']),...hist)):el('p',{className:'sub',textContent:'Aucune session pour ce donjon.'})));
+    hist.length?el('div',{className:'scroll'},el('table',null,head(['Date'],['Ressources'],['Durée','n'],['Total','n'],['Kamas/h','n'],['']),...hist)):el('p',{className:'sub',textContent:'Aucune session pour ce donjon.'})));
   live();
 }
 
@@ -300,14 +331,14 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js';
 
-
+/* ▼▼▼ COLLE ICI LA CONFIGURATION DE TON PROJET FIREBASE ▼▼▼ */
 const firebaseConfig = {
   apiKey: "AIzaSyAJikr6UF9MzzkML-zEMnZYTL3M_RyC34Q",
   authDomain: "farmsadi.firebaseapp.com",
   projectId: "farmsadi",
   appId: "1:678022968544:web:a71ee5151bfd697bf8cc85"
 };
-
+/* ▲▲▲ */
 
 const $=id=>document.getElementById(id);
 if(firebaseConfig.apiKey==='A_REMPLACER'){
