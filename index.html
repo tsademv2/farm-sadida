@@ -245,6 +245,12 @@ function sums(){
   if($('gTot'))$('gTot').textContent=k(sum(Object.values(S)));
   if($('vSum'))$('vSum').textContent=k(sum(sessionsOf(cur).map(x=>x[1])));
 }
+/* change seulement la catégorie : ressources, chrono et sessions restent */
+function move(d){
+  const b=el('button',{type:'button',textContent:'Changer le type',title:d.type==='zone'?'Passer en donjon':'Passer en zone de farm'});
+  b.onclick=()=>{d.type=d.type==='zone'?'donjon':'zone';save('donjons',cur,0);render()};
+  return b;
+}
 function render(){
   sums();
   stale=false;
@@ -300,7 +306,7 @@ function render(){
   });
   const head=(...t)=>el('tr',null,...t.map(([x,c])=>el('th',{textContent:x,className:c||''})));
   $('view').replaceChildren(el('section',null,
-    banner,el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep(d.type==='zone'?'Supprimer cette zone':'Supprimer ce donjon',()=>{
+    banner,el('div',{className:'row'},el('h2',{textContent:d.nom}),move(d),twoStep(d.type==='zone'?'Supprimer cette zone':'Supprimer ce donjon',()=>{
       sessionsOf(cur).forEach(([id])=>{delete S[id];save('sessions',id,0)});const id=cur;delete D[id];save('donjons',id,0);cur=null;render()})),
     el('div',{className:'tiles'},tile('Total farmé ici','vSum'),tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
     el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
