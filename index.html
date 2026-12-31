@@ -41,6 +41,7 @@ td input{width:100%}td.n,th.n{text-align:right;white-space:nowrap}td.q{width:80p
 <p class="sub">Dofus Retro : ce que rapporte chaque donjon ou zone de farm, en kamas et en kamas par heure.</p>
 <div class="row"><button id="login" class="go" type="button">Se connecter avec Google</button><button id="logout" type="button" hidden>Se déconnecter</button><span id="who" class="sub"></span></div>
 <div id="app" hidden>
+<div class="tiles"><div class="tile"><span>Valeur brute farmée, toutes sessions enregistrées</span><b id="gTot">0 k</b></div></div>
 <form id="addD" class="row"><select id="newT" aria-label="Type de farm"><option value="donjon">Donjon</option><option value="zone">Zone de farm</option></select><input id="newD" placeholder="Nom (ex. Champ de blé)" required maxlength="60" aria-label="Nom"><button class="go" data-i="sprout">Ajouter</button></form>
 <div id="tabs" class="row tabs"></div>
 <div id="view"></div>
@@ -181,7 +182,7 @@ function editor(id){
     s.res.forEach(r=>{const c=$('e'+r.id);if(c)c.textContent=k(num(r.prix)*num(r.qte))});
     $('hn'+id).textContent=names(s);$('hd'+id).textContent=dur(s.min);$('ht'+id).textContent=k(s.total);
     $('hr'+id).textContent=s.min?(s.min<60?'≈ ':'')+k(s.total/s.min*60)+'/h':'—';
-    save('sessions',id);
+    save('sessions',id);sums();
   };
   const rows=s.res.map(r=>el('tr',null,
     field(r.nom,'Ressource de la session','name',v=>r.nom=v,{placeholder:'Nom de la ressource'},changed),
@@ -239,7 +240,13 @@ function leave(d){
 }
 
 const day=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function sums(){
+  const sum=l=>l.reduce((a,s)=>a+s.total,0);
+  if($('gTot'))$('gTot').textContent=k(sum(Object.values(S)));
+  if($('vSum'))$('vSum').textContent=k(sum(sessionsOf(cur).map(x=>x[1])));
+}
 function render(){
+  sums();
   stale=false;
   const ids=Object.keys(D).sort((a,b)=>D[a].nom.localeCompare(D[b].nom));
   if(!D[cur])cur=ids[0]||null;
@@ -295,14 +302,14 @@ function render(){
   $('view').replaceChildren(el('section',null,
     banner,el('div',{className:'row'},el('h2',{textContent:d.nom}),twoStep(d.type==='zone'?'Supprimer cette zone':'Supprimer ce donjon',()=>{
       sessionsOf(cur).forEach(([id])=>{delete S[id];save('sessions',id,0)});const id=cur;delete D[id];save('donjons',id,0);cur=null;render()})),
-    el('div',{className:'tiles'},tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
+    el('div',{className:'tiles'},tile('Total farmé ici','vSum'),tile('Butin en cours','vTot'),tile('Cette session, par heure','vRate')),
     el('div',{className:'scroll'},el('table',null,head(['Ressource'],['Qté'],['Prix unitaire'],['Total','n'],['']),...rows)),
     el('p',null,add),
     watch,
     el('div',{className:'row'},el('label',{htmlFor:'duree',textContent:'Temps passé (min)'}),time,keep),
     el('h3',{textContent:'Sessions enregistrées'}),
     hist.length?el('div',{className:'scroll'},el('table',null,head(['Date'],['Ressources'],['Durée','n'],['Total','n'],['Kamas/h','n'],['']),...hist)):el('p',{className:'sub',textContent:'Aucune session pour le moment.'})));
-  live();
+  live();sums();
 }
 
 $('addD').onsubmit=e=>{
@@ -311,7 +318,7 @@ $('addD').onsubmit=e=>{
 };
 setInterval(()=>{if(D[cur]&&D[cur].start)live()},1000);
 /* ne pas reconstruire un champ en cours de saisie */
-function remote(){if($('view').contains(document.activeElement)){stale=true;live()}else render()}
+function remote(){sums();if($('view').contains(document.activeElement)){stale=true;live()}else render()}
 $('view').addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!$('view').contains(document.activeElement))render()},200));
 
 render();
@@ -347,6 +354,7 @@ const firebaseConfig = {
   projectId: "farmsadi",
   appId: "1:678022968544:web:a71ee5151bfd697bf8cc85"
 };
+
 
 const $=id=>document.getElementById(id);
 if(firebaseConfig.apiKey==='A_REMPLACER'){
